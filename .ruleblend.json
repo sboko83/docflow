@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "pins": [
+    {
+      "kind": "rule",
+      "name": "code-rules",
+      "version": 4,
+      "assistant": "zcode",
+      "scope": "project",
+      "mode": "section",
+      "target": "AGENTS.md",
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "sha256": "5773ab4d41933edc0fe8844ed58096ca81b6132ef9641969399277de798f4732"
+        }
+      ]
+    }
+  ]
+}
