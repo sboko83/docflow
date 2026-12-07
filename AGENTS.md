@@ -176,10 +176,11 @@ to hunt for gaps (missing cases, missed findings), not to confirm quality.
 
 ## Delivery
 A task with a written spec, or with more than three separate requirements,
-gets a numbered checklist before work starts; where a spec exists, the
-`spec-rules` profile governs that checklist. Each requirement closes with
-proof — a command, a test, a grep result, a number. "Implemented and it looks
-right" is not proof. A small task (a few lines, one requirement) gets no
+gets a numbered checklist before work starts; where a spec exists and the
+`spec-rules` profile is installed in this project, that profile governs the
+checklist — otherwise build it from the spec itself. Each requirement closes
+with proof — a command, a test, a grep result, a number. "Implemented and it
+looks right" is not proof. A small task (a few lines, one requirement) gets no
 checklist: the usual report is enough.
 Done means every line closed, not the build being green. The only valid stop
 is a named hard blocker plus what was tried.
@@ -195,8 +196,8 @@ Verify on the target platform/device/OS and name it.
 Branch switch: re-run the gate before judging its result — shared build
 artifacts (build/, DerivedData, target/) carry stale outputs and errors from
 the previous branch, giving false red and false green.
-For other new code, spot-check boundaries, fallbacks and the arguments passed
-onward.
+Even without that gate, spot-check the boundaries, fallbacks and arguments
+passed onward in whatever code the task touched.
 
 ## Scripting
 Bulk or repetitive work: write a throwaway script instead of walking items
