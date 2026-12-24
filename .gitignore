@@ -1,6 +1,8 @@
 .DS_Store
 /dist/
 /work/
+/.opencode/
+/.zcode/
 /bin/docflow
 /bin/docflow-go
 /bin/docflow.exe

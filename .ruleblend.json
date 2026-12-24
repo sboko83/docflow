@@ -4,7 +4,7 @@
     {
       "kind": "rule",
       "name": "code-rules",
-      "version": 5,
+      "version": 7,
       "assistant": "zcode",
       "scope": "project",
       "mode": "section",
@@ -12,7 +12,7 @@
       "files": [
         {
           "path": "AGENTS.md",
-          "sha256": "66e37c4ecbdbd1a2da5649345f9a0d0f0ff169ad1c001670428b3243903f2951"
+          "sha256": "8d0b162bf161ec27f292fd3dda4ffe92f65cdcffb2c6135f19e71958cb3aa558"
         }
       ]
     }
