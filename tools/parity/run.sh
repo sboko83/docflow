@@ -87,6 +87,14 @@ run_scenario() {
             cat "$stem.stdout" >&2
             cat "$stem.stderr" >&2
         fi
+        local iso="$work/sandbox/home/home with spaces/isolated path"
+        if [ -d "$iso" ]; then
+            printf 'parity: isolated path:\n' >&2
+            ls -la "$iso" >&2
+            env -i PATH="$iso" /bin/bash -c \
+                'command -v dirname; d=$(command -v dirname); "$d" /c/foo/bar; echo "dirname exit $?"' \
+                >&2 || true
+        fi
     fi
     return "$code"
 }
