@@ -78,6 +78,15 @@ run_scenario() {
     if [ "$code" -ne 0 ]; then
         cat "$output/scenario.stdout"
         cat "$output/scenario.stderr" >&2
+        local status
+        status=$(ls "$output"/[0-9][0-9][0-9][0-9].status 2>/dev/null | tail -n 1) || true
+        if [ -n "$status" ]; then
+            local stem=${status%.status}
+            printf 'parity: last call %s (exit %s):\n' "$(basename "$stem")" \
+                "$(cat "$status")" >&2
+            cat "$stem.stdout" >&2
+            cat "$stem.stderr" >&2
+        fi
     fi
     return "$code"
 }
