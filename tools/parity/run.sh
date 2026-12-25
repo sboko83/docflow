@@ -89,11 +89,20 @@ run_scenario() {
         fi
         local iso="$work/sandbox/home/home with spaces/isolated path"
         if [ -d "$iso" ]; then
-            printf 'parity: isolated path:\n' >&2
-            ls -la "$iso" >&2
-            env -i PATH="$iso" /bin/bash -c \
-                'command -v dirname; d=$(command -v dirname); "$d" /c/foo/bar; echo "dirname exit $?"' \
-                >&2 || true
+            printf 'parity: isolated path probe:\n' >&2
+            env -i PATH="$iso" ${win_env[@]+"${win_env[@]}"} \
+                USERPROFILE="$work/sandbox/home/home with spaces" \
+                TMP="$work/sandbox/tmp" TEMP="$work/sandbox/tmp" \
+                MSYS=winsymlinks:nativestrict \
+                /bin/bash -c '
+                    echo "PATHEXT=$PATHEXT"
+                    command -v dirname
+                    d=$(command -v dirname)
+                    dirname /c/foo/bar; echo "name exit $?"
+                    "$d" /c/foo/bar; echo "path exit $?"
+                    "$d.exe" /c/foo/bar; echo "exe exit $?"
+                    /usr/bin/dirname /c/foo/bar; echo "usrbin exit $?"
+                ' >&2 || true
         fi
     fi
     return "$code"
