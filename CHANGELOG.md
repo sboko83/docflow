@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The `bsv-docflow-walk` skill walks a plan in the chat: it activates a
+  draft plan, runs each unit in a fresh subagent through `bsv-docflow-run`,
+  reviews the uncommitted diff with the chosen reviewer subagents before
+  `docflow finish`, and auto-replans `needs plan` blocks and stale `Read:`
+  links. `bsv-docflow-run`
+  gains a walker mode, and `bsv-docflow-plan` leaves a walker replan commit
+  to the coordinator.
 - `docflow status --hook claude` guards interactive unit commits through
   Claude Code PreToolUse hooks for Bash and PowerShell.
 - The benchmark replays closed plans from local Git snapshots with hidden

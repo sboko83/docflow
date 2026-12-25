@@ -692,7 +692,7 @@ func TestSkillsWarningsMissingStaleAgentAndDisableSwitch(t *testing.T) {
 	}
 	t.Setenv("DOCFLOW_SKILLS_CHECK", "1")
 	lines, err := SkillsWarnings(source, project, []string{"pi", "fake"})
-	want := "skills: pi: not installed bsv-docflow-close; stale bsv-docs; update: docflow install-skills --agent pi"
+	want := "skills: pi: not installed bsv-docflow-close, bsv-docflow-walk; stale bsv-docs; update: docflow install-skills --agent pi"
 	if err != nil || len(lines) != 1 || lines[0] != want {
 		t.Fatalf("SkillsWarnings() = %#v, %v; want %q", lines, err, want)
 	}

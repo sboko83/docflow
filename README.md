@@ -108,6 +108,7 @@ into an archive entry with its decisions.
 - [bsv-changelog](skills/bsv-changelog/SKILL.md) — changelog and manual release.
 - [bsv-docflow-plan](skills/bsv-docflow-plan/SKILL.md) — planning and replan.
 - [bsv-docflow-run](skills/bsv-docflow-run/SKILL.md) — running a plan unit.
+- [bsv-docflow-walk](skills/bsv-docflow-walk/SKILL.md) — running a whole plan in the chat with subagents and reviewers.
 - [bsv-docflow-close](skills/bsv-docflow-close/SKILL.md) — closing a plan and the archive.
 
 The first two work without docflow; the rest cover the docflow planning

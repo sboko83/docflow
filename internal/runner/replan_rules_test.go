@@ -83,7 +83,9 @@ func TestReplanRulesMatchPlanSkill(t *testing.T) {
 		"docflow run":       "trigger of the by-hand replan",
 		"blocker: \"plan\"": "trigger of the by-hand replan",
 		// The runner commits a replan itself; the prompt says "Do not commit".
-		"Pxxx: replan Pxxx.N.M": "commit subject the runner writes",
+		"Pxxx: replan Pxxx.N.M": "commit subject the runner and the walk coordinator write",
+		// The walk coordinator commits the replan plan change as well.
+		"bsv-docflow-walk": "trigger of the walker replan",
 		// Who records a changed Verify: or a [-] move; the prompt only
 		// forbids the edits the guard rejects.
 		"docflow": "the CLI records a changed check by itself",

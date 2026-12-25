@@ -73,6 +73,20 @@ the run and notifies. On a resumed unit — Handoff `Unblocked:` after the lates
 condition with a command first; a `blocked` reply for a step the person
 claimed as done is the answer too: name in `reason` what is still missing.
 
+## Walker mode
+
+In walker mode the chat coordinator (`bsv-docflow-walk`) has already run
+`docflow prompt` and saved the prompt to a file: read that file instead
+of running `prompt` again. The Step 1 resumed-unit check still applies
+when the prompt carries `Unblocked:`. Follow steps 2–4 of the Procedure;
+do not run `finish`, `done`, `commit` or edit the plan file by hand — the
+coordinator finishes the unit after review. Return a compact block:
+`Status: done | blocked`, Handoff items, Decisions, Unverified items; no
+diff, logs or retelling of the work. Answer every review finding from
+the coordinator — fix it or say why not — re-run the full `verify`, and
+return the updated block. Blocking stays `docflow block <id> --needs
+human|plan --reason "…"`, as below.
+
 ## Executor
 
 The runner assigns the executor before the call, from the plan's

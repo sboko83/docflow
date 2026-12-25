@@ -194,10 +194,12 @@ procedure by hand.
 4. Lift the block: uncommitted work still stands → `[~]`; no work → `[ ]`;
    work no longer needed → ask the user, never roll it back; unit not needed
    → `[-]`. Fix stale links in every `[ ]` unit.
-5. `docflow lint`, show the changes. Do not do the unit's work and do not
-   commit (the runner commits `Pxxx: replan Pxxx.N.M`). Under the runner end
-   with the result JSON (`handoff`: one item per plan change); a plan that
-   needs a person → `blocked`, `blocker: "human"`, concrete `reason`.
+5. `docflow lint`, show the changes. Do not do the unit's work. Under the
+   runner do not commit (the runner commits `Pxxx: replan Pxxx.N.M`);
+   reached from `bsv-docflow-walk`, the coordinator commits the plan as
+   `Pxxx: replan Pxxx.N.M`. Under the runner end with the result JSON
+   (`handoff`: one item per plan change); a plan that needs a person →
+   `blocked`, `blocker: "human"`, concrete `reason`.
 
 ## Activation and freezing
 

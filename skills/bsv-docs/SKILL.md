@@ -57,7 +57,7 @@ With the marker:
 
 - the `docs/PLAN.md` genre and the task and phase lifecycle rules do not
   apply; the queue, plans, statuses, and handoff are handled by docflow
-  (`bsv-docflow-plan`, `bsv-docflow-run`, `bsv-docflow-close`);
+  (`bsv-docflow-plan`, `bsv-docflow-run`, `bsv-docflow-walk`, `bsv-docflow-close`);
 - a rationale is written into the plan's `## Decisions` and moved into the
   archive entry at closing;
 - the architecture document describes the current design and links to the

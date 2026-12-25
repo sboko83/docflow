@@ -105,6 +105,7 @@ docs/archive/P007-cache.md  Outcome · Decisions · Gotchas · Follow-ups
 - [bsv-changelog](skills/bsv-changelog/SKILL.md) — changelog и ручной релиз.
 - [bsv-docflow-plan](skills/bsv-docflow-plan/SKILL.md) — планирование и replan.
 - [bsv-docflow-run](skills/bsv-docflow-run/SKILL.md) — выполнение юнита плана.
+- [bsv-docflow-walk](skills/bsv-docflow-walk/SKILL.md) — прогон всего плана в чате через субагентов и ревьюеров.
 - [bsv-docflow-close](skills/bsv-docflow-close/SKILL.md) — закрытие плана и архив.
 
 Первые два применимы без docflow; остальные описывают цикл
