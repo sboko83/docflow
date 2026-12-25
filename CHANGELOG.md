@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.0] - 2026-12-25
+
 ### Added
 - The `bsv-docflow-walk` skill walks a plan in the chat: it activates a
   draft plan, runs each unit in a fresh subagent through `bsv-docflow-run`,
@@ -873,7 +875,8 @@ First public release.
   Releases with sha256 verification; `docflow update` and
   `docflow uninstall`.
 
-[Unreleased]: https://github.com/sboko83/docflow/compare/v0.29.0...HEAD
+[Unreleased]: https://github.com/sboko83/docflow/compare/v0.30.0...HEAD
+[0.30.0]: https://github.com/sboko83/docflow/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/sboko83/docflow/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/sboko83/docflow/compare/v0.28.0...v0.28.1
 [0.28.0]: https://github.com/sboko83/docflow/compare/v0.27.0...v0.28.0

@@ -25,7 +25,7 @@ import (
 	"bsv-docflow/internal/stats"
 )
 
-var version = "0.29.0"
+var version = "0.30.0"
 
 var currentExecutable = os.Executable
 
