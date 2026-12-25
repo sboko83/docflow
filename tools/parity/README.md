@@ -61,9 +61,11 @@ docflow status || [ "$?" -eq 1 ]
 `GOCACHE`, а `USERPROFILE`, `TMP` и `TEMP` направляет в песочницу. Fake-агенты
 (`claude`, `codex`) — bash-скрипты; `parity_shim` кладёт рядом `.cmd`,
 который запускает их через Git Bash, иначе `exec.LookPath` их не найдёт и
-сценарий вызовет реальный агент с PATH. Сценарии `install-dev.sh` создают
-символьные ссылки (`MSYS=winsymlinks:nativestrict`): нужен Developer Mode или
-права администратора, иначе `ln` завершится ошибкой, а не скопирует файл.
+сценарий вызовет реальный агент с PATH. Инструменты изолированного PATH —
+bash-обёртки над `/usr/bin`: Git Bash 5.3 не запускает скопированные
+MSYS-бинарники. Сценарии `install-dev.sh` создают символьные ссылки
+(`MSYS=winsymlinks:nativestrict`): нужен Developer Mode или права
+администратора, иначе `ln` завершится ошибкой, а не скопирует файл.
 
 Перенесённые acceptance-сюиты используют имена
 `test_<suite>__<Class>__test_<case>.sh`. Каждый файл воспроизводит шаги
