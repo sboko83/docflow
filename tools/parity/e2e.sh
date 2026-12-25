@@ -194,12 +194,15 @@ checkout_fixture() {
         printf 'gitdir: %s/.git\n' "$e2e_source" >"$checkout/.git"
     fi
     if [ "$e2e_windows" -eq 1 ]; then
-        # MSYS tools cannot be linked: copy them with their runtime DLLs.
-        # go and git keep their own trees, so their directories join PATH.
+        # Git Bash 5.3 no longer starts copied MSYS executables from the
+        # isolated directory; wrappers run the original tool without exposing
+        # the whole /usr/bin. go and git keep their own trees, so their
+        # directories join PATH.
         for tool in grep dirname ln mkdir cat readlink cmp basename diff; do
-            cp "$(command -v "$tool")" "$HOME/isolated path/"
+            printf '#!/bin/bash\nexec "%s" "$@"\n' "$(command -v "$tool")" \
+                >"$HOME/isolated path/$tool"
+            chmod +x "$HOME/isolated path/$tool"
         done
-        cp "$(dirname "$(command -v ln)")"/*.dll "$HOME/isolated path/"
         export PATH="$HOME/isolated path:$(dirname "$(command -v go)"):$(dirname "$(command -v git)")"
     else
         for tool in go grep git dirname ln mkdir cat readlink cmp basename diff; do
