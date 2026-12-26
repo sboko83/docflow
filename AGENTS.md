@@ -111,6 +111,13 @@ line closed, not a green build; only a named hard blocker justifies stopping.
 Report by requirement: one line each, done + proof.
 
 ## Verification in code
+Run checks at slice boundaries: a slice is the whole user request — finish all
+its edits, then one targeted check. Exception: a bugfix's regression test runs
+red once before the fix and green once after the slice's edits. Do not test
+between edits, and never re-run a suite after a one-value, spacing, colour or
+text tweak; cosmetic or layout-only edits need a build or one measurement, not
+a test suite, unless I asked for a test. Tests are not an observation tool: do
+not run them for screenshots or to look at UI.
 Run the narrowest check that covers the change (affected test, module, target;
 build/typecheck for wiring) — that counts as verified, not skipped. Full suite
 only when shared or core code changed, or I ask; a run expected over ~5 minutes
