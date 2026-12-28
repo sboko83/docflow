@@ -4,6 +4,7 @@
 /.opencode/
 /.zcode/
 /.ruleblend.json
+/zcode.json
 /bin/docflow
 /bin/docflow-go
 /bin/docflow.exe
