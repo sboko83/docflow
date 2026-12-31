@@ -75,27 +75,35 @@ or the whole plan in a terminal with `docflow run`.
    paths, not the diff text.
 5. Any `CHANGES_REQUESTED`: send the findings to the same unit subagent
    (a new one with the prompt file, diff and findings if the session is
-   gone). It answers every finding — fix or why not — and re-runs the
-   full `verify`. Rebuild the diff and send the fix round to the same
-   reviewers as a delta re-review of their findings and the new diff. All
-   selected reviewers must approve. `BLOCKED` — fix the brief and retry
+   gone). It answers every finding — fix or why not. For code, test or
+   config changes it re-runs the full `verify`; for a docs-only delta
+   (only markdown docs: `CHANGELOG.md`, `README.md`, `docs/**` except plan
+   files and `docs/docflow.md`, `*.md` outside code, tests, configs,
+   scripts and fixtures) after the last green verify it does not run
+   `docflow verify` and reports the changed files; when in doubt, verify. Rebuild the diff and send the fix round to the
+   same reviewers as a delta re-review of their findings and the new diff.
+   All selected reviewers must approve. `BLOCKED` — fix the brief and retry
    once; a second one stops the walk. After two fix-and-re-review rounds
    without unanimous approval, stop and ask the user.
 6. Approved (or reviewers skipped because the tree had no changes):
    `docflow finish <id> --handoff
    "…" --decision "…"` with the subagent's Handoff and Decisions items,
-   one flag per item; check the printed file list. A failing `finish`
-   follows `bsv-docflow-run`: repair in the subagent, verify, and send any
-   new change through review again; no progress after three tries is a
-   block. Then report one line to the user — unit, commit, verdict — and
-   take the next unit.
+   one flag per item; check the printed file list. If the last fix round
+   was docs-only after a green verify, add
+   `--skip "docs-only: <files changed>; verify was green before"` so the
+   reason lands in Handoff (`Verify skipped: …`). A failing `finish` follows
+   `bsv-docflow-run`:
+   repair in the subagent, verify, and send any new change through review
+   again; no progress after three tries is a block. Then report one line to
+   the user — unit, commit, verdict — and take the next unit.
 
 ## Blocks
 
 - `needs human`: stop the walk. Report the block reason and what exactly
-  the person must do. After the user says it is done, check the condition
-  when it is checkable, run `docflow unblock <id> --note "…"` and resume
-  the same unit.
+  the person must do — for a missing or unapproved mockup, the screen,
+  state and mockup needed. After the user says it is done, check the
+  condition when it is checkable, run `docflow unblock <id> --note "…"` and
+  resume the same unit.
 - `needs plan`, or `prompt` code 2 (stale `Read:`): a fresh replan
   subagent follows the `Replan` procedure of `bsv-docflow-plan` and edits
   only the plan file; it does not commit. Require that the replanner

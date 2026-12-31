@@ -61,7 +61,8 @@ flowchart TD
    вывод через `tail`/`grep` не нужно: полный вывод — в
    `<git-dir>/docflow/run/<id>.verify.log`, путь `log:` — последней строкой
    ошибки. Дерево не изменилось после полного verify агента — раннер
-   переиспользует запись; `--skip` не подходит
+   переиспользует запись; ту же запись переиспользует `docflow finish` на
+   неизменном дереве; `--skip` не подходит
    ([P032](../archive/P032-runner-fallback.md)).
 4. Упал `preflight`, `Verify`, `gate` или commit-hook, либо result JSON
    невалиден → та же сессия (`resume_args`) получает хвост вывода или

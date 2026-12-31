@@ -485,7 +485,22 @@ func Finish(root, unitID string, handoff, decisions []string, skip *string, proj
 		var result Result
 		switch step {
 		case "verify":
-			result, err = Verify(root, unitID, skip, false, projectRepos, checkVersion)
+			reused := false
+			if skip == nil {
+				if err = checkNotFrozen(plan); err == nil && checkVersion != nil {
+					err = checkVersion(root)
+				}
+				if err == nil {
+					reused, err = VerifiedCurrent(root, unitID, projectRepos)
+				}
+			}
+			if err == nil {
+				if reused {
+					result = Result{Code: clierrors.EXIT_OK, Stdout: fmt.Sprintf("%s: verify reused (tree unchanged since the last verify)\n", unit.ID)}
+				} else {
+					result, err = Verify(root, unitID, skip, false, projectRepos, checkVersion)
+				}
+			}
 		case "done":
 			result, err = Done(root, unitID, handoff, decisions, projectRepos)
 		case "commit":

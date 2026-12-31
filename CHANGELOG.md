@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `bsv-docflow-plan` asks in the Survey block about mockups for
+  user-visible visual changes (screens, states, form, approver): approved
+  mockups go to `Prerequisites`/`Context` and the unit's `Do:`, a refusal
+  to `Decisions`; a missing or unapproved mockup blocks the unit with
+  `--needs human`. Acceptance runs the full suite once, phase units use
+  narrow checks, and a failing full run is repaired through
+  `bsv-test-runner` with targeted tests.
+
+### Changed
+- `docflow finish` reuses a saved successful verify when the tree is
+  unchanged, like `docflow run`: verify and gate do not run again and the
+  output says `<id>: verify reused (tree unchanged since the last verify)`;
+  a `--skip` record is never reused, format and frozen checks still apply.
+- Docs-only changes after a unit's green verify (markdown only — no code,
+  tests, configs, scripts, fixtures or plan edits) no longer trigger a full
+  verify:
+  `bsv-docflow-run` and `bsv-docflow-walk` report them as documentation
+  changes and the walker commits with `docflow finish --skip "<reason>"`,
+  recording `Verify skipped: …` in Handoff. The run skill now uses
+  `bsv-test-runner` with narrow selectors for red checks and exit code 4.
+
 ## [0.30.0] - 2026-12-25
 
 ### Added

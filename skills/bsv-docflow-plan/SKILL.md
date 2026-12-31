@@ -69,6 +69,13 @@ already stated is recorded, not asked again.
   carries a backticked command after a colon, run at the start (`(once)` for
   code state the plan itself changes). A step that needs earlier work opens
   the unit it gates, so `--needs human` arrives before the unit's cost.
+- Mockups: if the plan changes visible visuals (screens, controls, layout,
+  icons, visual states), ask in the same block whether mockups are needed,
+  for which screens and states, in what form (Figma, images, links) and who
+  approves them. Needed: record the link/place and approver in
+  `## Prerequisites` or `## Context`, and say in each visual unit's `Do:`
+  to implement the visual from the approved mockup. Not needed: record that
+  decision in `## Decisions`.
 
 ## Unit
 
@@ -90,7 +97,8 @@ already stated is recorded, not asked again.
   observe (screen, device flow) add a UI/e2e test or a live-check unit right
   after the phase's first such unit.
 - `gate:` in the frontmatter — the cheapest full regression run (unit tests,
-  not UI) after each unit's `Verify`; set it when units touch shared code.
+  not UI) after each unit's `Verify`; set it when units touch shared code and
+  keep it cheap: the expensive full suite runs once in Acceptance.
 - `Traps:` — only what a context-free agent will stumble on. `Depends:` —
   the previous unit by default (not written); `-` independent; else ids.
 - `Executor: agent | model | effort` — the unit's whole triple over the
@@ -116,8 +124,11 @@ changes what the user sees; a review unit does not replace it.
   Test changes` and `Replan changed check:` item ends as: closed by a test,
   `Accepted: <item> — <why it is not a risk>`, or left `Unverified:` (a Goal
   gap or a risk with a concrete failing scenario).
-- `Verify:` — the full test run. A small failure is fixed in this unit;
-  otherwise `blocked`.
+- `Verify:` — the full test run, once. Phase units check only their scope
+  with narrow checks; do not repeat a full run already covered without new
+  scope. When the full run fails, fix by targeted tests through
+  `bsv-test-runner` and run the full check once before finishing; a failure
+  outside this unit is `blocked`.
 
 ## Review
 

@@ -2,6 +2,7 @@ package cycle
 
 import (
 	"encoding/json"
+	"errors"
 	"html"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"bsv-docflow/internal/clierrors"
 	"bsv-docflow/internal/format"
 )
 
@@ -194,6 +196,210 @@ func TestFinish(t *testing.T) {
 		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, nil)
 		if err != nil || result.Code != 5 || !strings.Contains(result.Stdout, "verify passed") || !strings.Contains(result.Stderr, "expected [~]") {
 			t.Fatalf("Finish() without prompt = %#v, %v", result, err)
+		}
+	})
+}
+
+func finishVerifyPlan(verify, gate string) string {
+	plan := strings.Replace(commitPlan(" "), "Verify: `true`", "Verify: `"+verify+"`", 1)
+	if gate != "" {
+		plan = strings.Replace(plan, "status: active\n", "status: active\ngate: "+gate+"\n", 1)
+	}
+	return plan
+}
+
+func verifyMarkerLines(t *testing.T, path string) []string {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Fields(string(data))
+}
+
+func startFinishMarkerUnit(t *testing.T, gate bool) (root, marker string) {
+	t.Helper()
+	marker = filepath.ToSlash(filepath.Join(t.TempDir(), "verify-runs.log"))
+	t.Setenv("DOCFLOW_TEST_VERIFY_LOG", marker)
+	verifyCommand := `echo verify >> "$DOCFLOW_TEST_VERIFY_LOG"`
+	gateCommand := ""
+	if gate {
+		gateCommand = `echo gate >> "$DOCFLOW_TEST_VERIFY_LOG"`
+	}
+	root = makeCommitProject(t, finishVerifyPlan(verifyCommand, gateCommand), map[string]string{"a.py": "print(1)\n"})
+	startCommitUnit(t, root)
+	writeCycleFile(t, root, "a.py", "print(2)\n")
+	return root, marker
+}
+
+func TestFinishReusesVerify(t *testing.T) {
+	t.Run("unchanged tree", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify() = %#v, %v", result, err)
+		}
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, nil)
+		if err != nil || result.Code != 0 {
+			t.Fatalf("Finish() = %#v, %v", result, err)
+		}
+		lines := strings.Split(strings.TrimSuffix(result.Stdout, "\n"), "\n")
+		if len(lines) < 3 || lines[0] != "P001.1.1: verify reused (tree unchanged since the last verify)" || lines[1] != "P001.1.1: done" {
+			t.Fatalf("Finish() output = %q", result.Stdout)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate" {
+			t.Fatalf("verify ran again on an unchanged tree: %q", got)
+		}
+		if got := gitCycle(t, root, "status", "--porcelain"); got != "" {
+			t.Fatalf("worktree after Finish() = %q", got)
+		}
+	})
+
+	t.Run("changed tree re-runs", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify() = %#v, %v", result, err)
+		}
+		writeCycleFile(t, root, "a.py", "print(3)\n")
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, nil)
+		if err != nil || result.Code != 0 {
+			t.Fatalf("Finish() = %#v, %v", result, err)
+		}
+		if !strings.Contains(result.Stdout, "P001.1.1: verify passed:") || strings.Contains(result.Stdout, "verify reused") {
+			t.Fatalf("Finish() did not re-run verify on a changed tree: %q", result.Stdout)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate,verify,gate" {
+			t.Fatalf("verify marker = %q, want a second full run", got)
+		}
+		if got := gitCycle(t, root, "show", "HEAD:a.py"); got != "print(3)\n" {
+			t.Fatalf("committed a.py = %q", got)
+		}
+	})
+
+	t.Run("failed verify is not reused", func(t *testing.T) {
+		root := makeCommitProject(t, finishVerifyPlan("test -f ok.txt", ""), map[string]string{"a.py": "print(1)\n", "ok.txt": ""})
+		startCommitUnit(t, root)
+		writeCycleFile(t, root, "a.py", "print(2)\n")
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify() = %#v, %v", result, err)
+		}
+		plan, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(commitPlanPath)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeCycleFile(t, root, commitPlanPath, strings.Replace(string(plan), "Verify: `test -f ok.txt`", "Verify: `false`", 1))
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 4 {
+			t.Fatalf("Verify(false) = %#v, %v", result, err)
+		}
+		if saved, found, err := savedFingerprint(root, "P001.1.1"); err != nil || found || saved != "" {
+			t.Fatalf("saved fingerprint after failure = %q, %v, %v", saved, found, err)
+		}
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, nil)
+		if err != nil || result.Code != 4 || !strings.Contains(result.Stdout, "verify failed") || strings.Contains(result.Stdout, "verify reused") {
+			t.Fatalf("Finish() after failed verify = %#v, %v", result, err)
+		}
+		if got := gitCycle(t, root, "log", "--format=%s"); got != "initial\n" {
+			t.Fatalf("unexpected commit after failed verify: %q", got)
+		}
+	})
+
+	t.Run("skip record is not reused", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		reason := "нет сети"
+		if result, err := Verify(root, "P001.1.1", &reason, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify(skip) = %#v, %v", result, err)
+		}
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, nil)
+		if err != nil || result.Code != 0 {
+			t.Fatalf("Finish() = %#v, %v", result, err)
+		}
+		if !strings.Contains(result.Stdout, "P001.1.1: verify passed:") || strings.Contains(result.Stdout, "verify reused") {
+			t.Fatalf("Finish() reused a skip record: %q", result.Stdout)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate" {
+			t.Fatalf("verify marker = %q, want the real verify to run", got)
+		}
+		if got := readPlanText(t, root); strings.Contains(got, "Verify skipped:") {
+			t.Fatalf("cleared skip reason remained in Handoff:\n%s", got)
+		}
+	})
+
+	t.Run("explicit skip is never reused and reaches Handoff", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify() = %#v, %v", result, err)
+		}
+		reason := "docs-only: CHANGELOG.md changed after the green verify"
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, &reason, nil, nil)
+		if err != nil || result.Code != 0 {
+			t.Fatalf("Finish(skip) = %#v, %v", result, err)
+		}
+		if !strings.Contains(result.Stdout, "verify skipped: "+reason) || strings.Contains(result.Stdout, "verify reused") {
+			t.Fatalf("Finish(skip) output = %q", result.Stdout)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate" {
+			t.Fatalf("finish --skip ran verify: %q", got)
+		}
+		want := "Verify skipped: " + reason
+		if got := readPlanText(t, root); !strings.Contains(got, "- "+want+"\n") {
+			t.Fatalf("diagnostic reason missing from Handoff:\n%s", got)
+		}
+		if got := gitCycle(t, root, "log", "-1", "--format=%B"); !strings.Contains(got, want) {
+			t.Fatalf("diagnostic reason missing from commit message: %q", got)
+		}
+	})
+
+	t.Run("done unit with pending commit", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		verifyAndDoneCommitUnit(t, root, nil)
+		result, err := Finish(root, "P001.1.1", nil, nil, nil, nil, nil)
+		if err != nil || result.Code != 0 {
+			t.Fatalf("Finish() = %#v, %v", result, err)
+		}
+		lines := strings.Split(strings.TrimSuffix(result.Stdout, "\n"), "\n")
+		if len(lines) < 2 || lines[0] != "P001.1.1: verify reused (tree unchanged since the last verify)" || !strings.HasSuffix(lines[1], " P001.1.1: unit") {
+			t.Fatalf("Finish() output = %q", result.Stdout)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate" {
+			t.Fatalf("verify ran again for a pending commit: %q", got)
+		}
+		if got := gitCycle(t, root, "status", "--porcelain"); got != "" {
+			t.Fatalf("worktree after Finish() = %q", got)
+		}
+	})
+
+	t.Run("format version is checked on reuse", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify() = %#v, %v", result, err)
+		}
+		checkVersion := func(string) error { return errors.New("format version 1, expected 3") }
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, checkVersion)
+		if err != nil || result.Code != clierrors.EXIT_FORMAT || !strings.Contains(result.Stderr, "format version 1, expected 3") {
+			t.Fatalf("Finish() with old format = %#v, %v", result, err)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate" {
+			t.Fatalf("verify ran despite the format error: %q", got)
+		}
+		if got := gitCycle(t, root, "log", "--format=%s"); got != "initial\n" {
+			t.Fatalf("unexpected commit with the format error: %q", got)
+		}
+	})
+
+	t.Run("frozen plan is checked on reuse", func(t *testing.T) {
+		root, marker := startFinishMarkerUnit(t, true)
+		if result, err := Verify(root, "P001.1.1", nil, false, nil, nil); err != nil || result.Code != 0 {
+			t.Fatalf("Verify() = %#v, %v", result, err)
+		}
+		writeCycleFile(t, root, commitPlanPath, strings.Replace(finishVerifyPlan(`echo verify >> "$DOCFLOW_TEST_VERIFY_LOG"`, ""), "status: active\n", "status: frozen\n", 1))
+		result, err := Finish(root, "P001.1.1", []string{"h"}, nil, nil, nil, nil)
+		if err != nil || result.Code != clierrors.EXIT_FORMAT || !strings.Contains(result.Stderr, "is frozen") {
+			t.Fatalf("Finish() on a frozen plan = %#v, %v", result, err)
+		}
+		if got := strings.Join(verifyMarkerLines(t, marker), ","); got != "verify,gate" {
+			t.Fatalf("verify ran on a frozen plan: %q", got)
 		}
 	})
 }

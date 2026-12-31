@@ -36,13 +36,16 @@ This skill covers only running a docflow unit.
    `Constraints`, and `## Decisions` from the prompt. The
    `## Archive gotchas` section holds traps from the archive — treat them
    as `Traps`.
-4. For iterations, run the unit's `Verify:` command or
-   `docflow verify <id> --no-gate`. Before replying, run one full
-   `docflow verify <id>`; it runs `preflight:` and the plan's `gate:` when
-   configured. Do not pipe long checks through `tail` or `grep`. On failure,
-   inspect the complete stdout and stderr at the path printed as `log:`.
-   The runner reuses a successful full verify while the tree is unchanged;
-   a `--skip` record is never reused.
+4. For iterations, use `bsv-test-runner`: when a check is red, pass the
+   failing test's selector and rerun only that test until green; never rerun
+   the unit's full `Verify:` or smoke as an iteration loop. Before replying,
+   run one full `docflow verify <id>`; it runs `preflight:` and the plan's
+   `gate:` when configured. Do not pipe long checks through `tail` or `grep`.
+   On failure, inspect the complete stdout and stderr at the path printed as
+   `log:`. The runner and `docflow finish` reuse a successful full verify
+   while the tree is unchanged; a `--skip` record is never reused. If only
+   markdown docs changed since the last green verify, do not rerun the full
+   verify (see the `--skip` rule under "When to block").
    A bounded repair is the one exception to "only what `Do:` says": when
    `Verify:` or `gate:` fails on a real defect outside `Do:` — an expired
    fixture, a wrong expectation, an outdated test — make the minimal
@@ -83,9 +86,12 @@ do not run `finish`, `done`, `commit` or edit the plan file by hand — the
 coordinator finishes the unit after review. Return a compact block:
 `Status: done | blocked`, Handoff items, Decisions, Unverified items; no
 diff, logs or retelling of the work. Answer every review finding from
-the coordinator — fix it or say why not — re-run the full `verify`, and
-return the updated block. Blocking stays `docflow block <id> --needs
-human|plan --reason "…"`, as below.
+the coordinator — fix it or say why not — and return the updated block;
+for code, test or config changes re-run the full `verify`, for a docs-only
+change report the changed files without running `docflow verify` so the
+coordinator commits with `finish --skip`. A missing or unapproved mockup
+is a `human` block naming the screen, state and mockup needed. Blocking
+stays `docflow block <id> --needs human|plan --reason "…"`, as below.
 
 ## Executor
 
@@ -148,7 +154,10 @@ and stop, when:
 - three `verify` runs in a row without progress (the same error, the same
   number of failures);
 - `Verify:` cannot be checked honestly: it passes without the work, or it
-  will not pass with the work done right.
+  will not pass with the work done right;
+- `Do:` implements visual UI from a mockup, and the mockup is missing or
+  not approved: block with `--needs human`, naming the screen, state and
+  mockup needed; do not invent the visual.
 
 The reason is concrete: what the plan expected, what is real. Pick
 `--needs`: `plan` when the fix is a plan edit — a stale path, a wrong
@@ -180,9 +189,13 @@ the base, commits, and diff command to review.
 Outside the runner — `bsv-docflow-plan` in replan mode next, not this
 skill.
 
-`verify --skip "<reason>"` — only when the check cannot run in this
-environment (no device, no network) and the user agrees. A failing
-`Verify` is not a reason.
+`verify --skip "<reason>"` and `finish --skip "<reason>"` — only when the
+check cannot run in this environment (no device, no network) and the user
+agrees, or when only markdown docs (`CHANGELOG.md`, `README.md`, `docs/**`,
+except plan files and `docs/docflow.md`, `*.md` outside code, tests,
+configs, scripts and fixtures) changed since the last green verify: the
+reason names the files changed and that verify was green before. A failing
+`Verify` is not a reason; when in doubt, run verify.
 
 ## Exit codes
 
@@ -192,7 +205,7 @@ environment (no device, no network) and the user agrees. A failing
 | 1 | nothing to do | report to the user; a plan `ready to close` is closed by `bsv-docflow-close` |
 | 2 | format error | read stderr, `docflow lint`; do not edit the plan — report. An old format version — the `docflow migrate` hint; run it with the user's consent |
 | 3 | unit `[!]` | stop; replan is `bsv-docflow-plan` |
-| 4 | `Verify` failed | fix per the tail of the output, repeat; see "When to block" |
+| 4 | `Verify` failed | repair the failing test alone through `bsv-test-runner` (narrow selector); repeat the full `Verify` only when ready; see "When to block" |
 | 5 | order violated | read stderr, below |
 
 Code 5:

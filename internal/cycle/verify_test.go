@@ -419,6 +419,43 @@ func TestVerifyWorktreeHasOwnState(t *testing.T) {
 	}
 }
 
+func TestVerifiedCurrent(t *testing.T) {
+	plan := verifyPlan()
+	root := makeVerifyProject(t, cycleDocflow("P001"), plan, map[string]string{"a.py": "print(1)\n"})
+	check := func(want bool, step string) {
+		t.Helper()
+		got, err := VerifiedCurrent(root, "P001.1.1")
+		if err != nil || got != want {
+			t.Fatalf("VerifiedCurrent() after %s = %v, %v; want %v", step, got, err, want)
+		}
+	}
+	check(false, "prompt only")
+	if _, err := runVerify(root, "P001.1.1", nil, false); err != nil {
+		t.Fatal(err)
+	}
+	check(true, "green verify")
+	writeCycleFile(t, root, "a.py", "print(2)\n")
+	check(false, "changed tree")
+	if _, err := runVerify(root, "P001.1.1", nil, false); err != nil {
+		t.Fatal(err)
+	}
+	check(true, "second green verify")
+	reason := "docs only"
+	if _, err := runVerify(root, "P001.1.1", &reason, false); err != nil {
+		t.Fatal(err)
+	}
+	check(false, "skip")
+	if _, err := runVerify(root, "P001.1.1", nil, false); err != nil {
+		t.Fatal(err)
+	}
+	check(true, "verify after skip")
+	writeCycleFile(t, root, "docs/plans/P001-plan.md", strings.Replace(plan, "Verify: `test -f a.py && echo checked`", "Verify: `false`", 1))
+	if result, err := runVerify(root, "P001.1.1", nil, false); err != nil || result.Code != 4 {
+		t.Fatalf("failing Verify() = %#v, %v", result, err)
+	}
+	check(false, "failed verify")
+}
+
 func TestVerifyUnknownUnit(t *testing.T) {
 	root := makeVerifyProject(t, cycleDocflow("P001"), verifyPlan(), map[string]string{"a.py": "print(1)\n"})
 	_, err := runVerify(root, "P001.1.9", nil, false)
