@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-12-31
+
 ### Added
 - `bsv-docflow-plan` asks in the Survey block about mockups for
   user-visible visual changes (screens, states, form, approver): approved
@@ -897,7 +899,8 @@ First public release.
   Releases with sha256 verification; `docflow update` and
   `docflow uninstall`.
 
-[Unreleased]: https://github.com/sboko83/docflow/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/sboko83/docflow/compare/v0.31.0...HEAD
+[0.31.0]: https://github.com/sboko83/docflow/compare/v0.30.0...v0.31.0
 [0.30.0]: https://github.com/sboko83/docflow/compare/v0.29.0...v0.30.0
 [0.29.0]: https://github.com/sboko83/docflow/compare/v0.28.1...v0.29.0
 [0.28.1]: https://github.com/sboko83/docflow/compare/v0.28.0...v0.28.1
